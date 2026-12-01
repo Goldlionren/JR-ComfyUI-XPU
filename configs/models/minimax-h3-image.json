@@ -1,0 +1,8 @@
+{
+  "family": "MiniMax H3 Image",
+  "checkpoint": "diffusion_models/minimax_h3_image_pruned_int8_convrot.safetensors",
+  "upstream": "MiniMaxAI/MiniMax-H3-Image",
+  "text_encoder": "qwen3vl_32b_minimax_h3_int8_convrot.safetensors",
+  "vae": "minimax_h3_image_vae_fp16.safetensors",
+  "lora_test": null
+}

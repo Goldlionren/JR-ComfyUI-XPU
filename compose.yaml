@@ -1,0 +1,47 @@
+name: jr-comfyui-b60-public
+services:
+  comfy:
+    image: intel/llm-scaler-omni@sha256:084744e5f69218e4fb2c8106429a951ca63e44f2f8d8677b28a1ba181c8e7b6d
+    container_name: jr-comfyui-b60-public-worker
+    platform: linux/amd64
+    user: "${HOST_UID:?}:${HOST_GID:?}"
+    group_add: ["${RENDER_GID:?}"]
+    devices: ["${B60_RENDER:?}:${B60_RENDER:?}:rw"]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: "no"
+    ports: ["127.0.0.1:${PORT:-8191}:8188"]
+    working_dir: /llm/ComfyUI
+    environment:
+      B60_PCI: "${B60_PCI:?}"
+      JR_RELEASE: v1
+      JR_RESIDENCY: dynamic
+      JR_MOSS_WORKGROUP: "512"
+      JR_MOSS_MAX_ROWS: "6211"
+      OMNIXPU_ENABLE: "1"
+      OMNIXPU_QWEN_IMAGE21_QKV: "1"
+      OMNI_ATTN_BACKEND: auto
+      ONEAPI_DEVICE_SELECTOR: level_zero:gpu
+      PYTHONDONTWRITEBYTECODE: "1"
+      HOME: /jr/runtime/home
+      HF_HUB_OFFLINE: "1"
+      XDG_CACHE_HOME: /jr/runtime/cache
+    volumes:
+      - "${MODELS_DIR:?}:/models/host:ro"
+      - "${INPUT_DIR:?}:/data/input:ro"
+      - "${INPUT_DIR:?}/JR-ComfyUI-XPU:/data/input/JR-ComfyUI-XPU:rw"
+      - "${OUTPUT_DIR:?}/JR-ComfyUI-XPU:/data/output:rw"
+      - ./runtime/worker:/jr/runtime:rw
+      - ./runtime/native/jr_moss_wg512.so:/jr/validated-moss.so:ro
+      - ./configs:/jr/configs:ro
+      - ./scripts:/jr/scripts:ro
+      - ./user-workflows:/jr/workflows:ro
+      - ./custom_nodes/jr_runtime:/llm/ComfyUI/custom_nodes/jr_runtime:ro
+      - ./custom_nodes/comfyui-krea2-conditioning:/llm/ComfyUI/custom_nodes/comfyui-krea2-conditioning:ro
+    command: ["python", "/jr/scripts/phase3b/dynamic_launcher.py"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import json,urllib.request as u; d=json.load(u.urlopen('http://127.0.0.1:8188/jr/v1/status',timeout=5))['memory_runtime']; assert d['aimdo_enabled'] and d['core_patcher']=='ModelPatcherDynamic' and d['allocator']=='native_hook' and d['provider']=='active'"]
+      start_period: 90s
+      interval: 20s
+      timeout: 8s
+      retries: 3

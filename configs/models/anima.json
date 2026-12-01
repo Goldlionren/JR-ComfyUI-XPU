@@ -1,0 +1,8 @@
+{
+  "family": "Anima Preview 3 Base",
+  "checkpoint": "diffusion_models/anima-preview3-base-int8-ConvRot.safetensors",
+  "upstream": "circlestone-labs/Anima",
+  "text_encoder": "qwen_3_06b_base.safetensors",
+  "vae": "qwen_image_vae.safetensors",
+  "lora_test": null
+}

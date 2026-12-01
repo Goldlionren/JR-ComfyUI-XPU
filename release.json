@@ -1,0 +1,27 @@
+{
+  "version": "1.0.1",
+  "production_commit": "8cbcbcc6058cc77e78be72c72d275d5f69f491bb",
+  "status": "PRODUCTION_APPROVED",
+  "omni": "0.2.0-b3",
+  "image": "intel/llm-scaler-omni@sha256:084744e5f69218e4fb2c8106429a951ca63e44f2f8d8677b28a1ba181c8e7b6d",
+  "comfy_commit": "989d93d0d968e704c589ce0146bb18c77f6b50cc",
+  "comfy_version": "0.45.0",
+  "torch": "2.14.0+xpu",
+  "omni_commit": "e0fc9eb458f3a7346d5f6359c8cc1210b2fdc933",
+  "gpu": "Intel Arc Pro B60 24 GB",
+  "runtime": {
+    "requested": "dynamic",
+    "aimdo_enabled": true,
+    "core_patcher": "ModelPatcherDynamic",
+    "allocator": "native_hook",
+    "provider": "active"
+  },
+  "model_policies": {
+    "krea2": "omni",
+    "moss": "situ-512",
+    "qwen-image-2.1": "shared-qkv",
+    "anima": "stable-attention",
+    "minimax-h3-image": "dynamic-vram"
+  },
+  "certified_site_tests": 34
+}

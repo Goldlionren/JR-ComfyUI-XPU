@@ -1,0 +1,8 @@
+{
+  "family": "Qwen-Image 2.1 UC (owner-supplied derivative)",
+  "checkpoint": "diffusion_models/qwen-image-2.1-UC-int8_convrot.safetensors",
+  "upstream": "Qwen/Qwen-Image-2.1 (architecture only; UC provenance unknown)",
+  "text_encoder": "qwen3vl_8b_fp8_scaled.safetensors",
+  "vae": "qwen_image_2.1_vae_bf16.safetensors",
+  "lora_test": null
+}

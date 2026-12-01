@@ -1,0 +1,6 @@
+services:
+  comfy:
+    environment:
+      JR_COMPAT_NODES: rgthree-comfy
+    volumes:
+      - ./local-nodes/rgthree-comfy:/llm/ComfyUI/custom_nodes/rgthree-comfy:ro

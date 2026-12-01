@@ -1,0 +1,8 @@
+{
+  "family": "Moody-Moss-Mix V3.3",
+  "checkpoint": "diffusion_models/Moody-Moss-Mix-V3.3_00001__clean-int8_convrot.safetensors",
+  "upstream": "OpenMOSS-Team/MOSS-Image-Base",
+  "text_encoder": "qwen3.5_9b_int8_convrot.safetensors",
+  "vae": "flux2-vae.safetensors",
+  "lora_test": null
+}

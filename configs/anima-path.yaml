@@ -1,0 +1,3 @@
+anima_local:
+  base_path: /models/host
+  diffusion_models: checkpoints

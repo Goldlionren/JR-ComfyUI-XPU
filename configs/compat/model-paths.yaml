@@ -1,0 +1,6 @@
+jr_workflow_assets:
+  base_path: /models/host
+  sams: sams
+  ultralytics: ultralytics
+  ultralytics_bbox: ultralytics/bbox
+  ultralytics_segm: ultralytics/segm

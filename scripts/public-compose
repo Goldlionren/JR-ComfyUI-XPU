@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# Packaging for a separate installation on a dedicated B60.
+set -euo pipefail
+cd -- "$(dirname -- "$0")/.."
+set -a
+source ./.env
+set +a
+: "${MODELS_DIR:?}" "${INPUT_DIR:?}" "${OUTPUT_DIR:?}" "${B60_PCI:?}"
+[[ $B60_PCI =~ ^[[:xdigit:]]{4}:[[:xdigit:]]{2}:[[:xdigit:]]{2}\.[0-7]$ ]]
+node=$(realpath -e "/dev/dri/by-path/pci-${B60_PCI}-render")
+pci=$(realpath -e "/sys/class/drm/${node##*/}/device")
+[[ -c "$node" && ${pci##*/} == "$B60_PCI" && $(<"$pci/vendor") == 0x8086 && $(<"$pci/device") == 0xe211 ]]
+export B60_RENDER="$node" HOST_UID="$UID"
+HOST_GID=$(id -g)
+RENDER_GID=$(stat -c %g "$node")
+export HOST_GID RENDER_GID
+for dir in "$MODELS_DIR" "$INPUT_DIR" "$OUTPUT_DIR"; do
+    [[ "$dir" == /* && -d "$dir" ]] || { echo "Missing absolute host directory: $dir" >&2; exit 1; }
+done
+# Explicit file list keeps the public release independent of other Compose projects.
+compose=(docker compose -p jr-comfyui-b60-public -f compose.yaml)
+if [[ -f compose.override.yaml ]]; then compose+=(-f compose.override.yaml); fi
+image=$(python3 -c 'import json;print(json.load(open("release.json"))["image"])')
+case "${1:-}" in
+    config) exec "${compose[@]}" config ;;
+    build)
+        mkdir -p runtime/native
+        docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges \
+          --user "$UID:$HOST_GID" -e HOME=/tmp -v "$PWD/scripts/phase3b/build_situ.py:/build_situ.py:ro" \
+          -v "$PWD/runtime/native:/jr/runtime:rw" "$image" python /build_situ.py ;;
+    start)
+        # Catch existing managed workers even if they use another port or project.
+        for id in $(docker ps -q); do
+            if docker inspect "$id" | B60_RENDER="$node" python3 -c 'import json,os,sys
+d=json.load(sys.stdin)[0]
+sys.exit(0 if any(os.path.realpath(v["PathOnHost"]) in (os.environ["B60_RENDER"], "/dev/dri") for v in d["HostConfig"].get("Devices") or []) else 1)'; then
+                echo "Render device already assigned to container $id" >&2; exit 1
+            fi
+        done
+        python3 -c 'import hashlib,json,pathlib; d=pathlib.Path("runtime/native"); m=json.loads((d/"build.json").read_text()); assert hashlib.sha256((d/"jr_moss_wg512.so").read_bytes()).hexdigest()==m["sha256"]'
+        mkdir -p user-workflows runtime/worker/{home,cache,temp,user} "$INPUT_DIR/JR-ComfyUI-XPU" "$OUTPUT_DIR/JR-ComfyUI-XPU"
+        exec "${compose[@]}" up -d --wait --wait-timeout 180 ;;
+    stop) exec "${compose[@]}" stop -t 60 ;;
+    logs) exec "${compose[@]}" logs --tail 100 comfy ;;
+    status) exec "${compose[@]}" ps ;;
+    *) echo 'Usage: scripts/public-compose {config|build|start|stop|logs|status}' >&2; exit 2 ;;
+esac
