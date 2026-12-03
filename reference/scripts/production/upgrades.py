@@ -187,6 +187,9 @@ def test():
         for name,item in v['nodes'].items():
             if item['enabled'] and 'custom_nodes.'+name not in modules:raise ValueError('未检测到节点注册 '+name)
         result=suite(r['url'],out)
+        if v.get('yue2_native_xpu'):
+            from upstream_yue2 import regression
+            write(out/'yue2.json', regression(r['url'], v, d))
         with tempfile.TemporaryFile(mode='w+') as logs:
             subprocess.run(['docker','logs',d['Id']],check=True,stdout=logs,stderr=logs,timeout=40)
             logs.seek(0)

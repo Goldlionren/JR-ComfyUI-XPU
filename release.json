@@ -1,6 +1,6 @@
 {
-  "version": "1.0.1",
-  "production_commit": "8cbcbcc6058cc77e78be72c72d275d5f69f491bb",
+  "version": "1.1.0",
+  "production_commit": "495e04f569e31c456ca97e84aa700a0caa53000a",
   "status": "PRODUCTION_APPROVED",
   "omni": "0.2.0-b3",
   "image": "intel/llm-scaler-omni@sha256:084744e5f69218e4fb2c8106429a951ca63e44f2f8d8677b28a1ba181c8e7b6d",
@@ -21,7 +21,13 @@
     "moss": "situ-512",
     "qwen-image-2.1": "shared-qkv",
     "anima": "stable-attention",
-    "minimax-h3-image": "dynamic-vram"
+    "minimax-h3-image": "dynamic-vram",
+    "yue2": "phase_resident_int8 + XPU Graph Replay"
   },
-  "certified_site_tests": 34
+  "certified_site_tests": 46,
+  "yue2": {
+    "architecture": "docs/ARCHITECTURE.md",
+    "measurements": "docs/YUE2_PERFORMANCE.md",
+    "manifest": "custom_nodes/jr_runtime/yue2-manifest.json"
+  }
 }

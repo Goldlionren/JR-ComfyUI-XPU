@@ -14,6 +14,9 @@ from omni_xpu_kernel import kitchen
 from server import PromptServer
 
 from . import memory as jr_memory
+from . import yue2_adapter
+
+yue2_adapter.install()
 
 ROOT = Path('/jr')
 MODELS = {'krea2': model_base.Krea2, 'moss': model_base.MOSSImage,
@@ -115,18 +118,21 @@ if os.environ.get('JR_RELEASE'):
 @routes.get('/jr/v1/models')
 async def catalog(request):
     models = {}
-    for family in MODELS:
+    families = list(MODELS)
+    if os.getenv('JR_YUE2_NATIVE_XPU') == '1':
+        families.append('yue2')
+    for family in families:
         cfg = json.loads((ROOT/'configs/models'/f'{family}.json').read_text())
         models[family] = dict(name=cfg['family'], checkpoint=cfg['checkpoint'],
                               lora=cfg['lora_test'], workflow='/jr/v1/workflows/'+family,
-                              policy=POLICY[family], memory=jr_memory.runtime()['requested'])
+                              policy=yue2_adapter.status()['strategy'] if family == 'yue2' else POLICY[family], memory=jr_memory.runtime()['requested'])
     return web.json_response(models)
 
 
 @routes.get('/jr/v1/workflows/{family}')
 async def workflow(request):
     family = request.match_info['family']
-    if family not in MODELS:
+    if family not in MODELS and not (family == 'yue2' and os.getenv('JR_YUE2_NATIVE_XPU') == '1'):
         raise web.HTTPNotFound()
     path = ROOT/'workflows'/family/'optimized.json'
     if not path.is_file():
@@ -146,7 +152,7 @@ async def status(request):
     return web.json_response(dict(loaded_components=resident, runtime=os.environ.get('JR_RELEASE','rc2'), pci=os.environ['B60_PCI'], memory=jr_memory.runtime()['requested'], memory_runtime=jr_memory.runtime(),
                                   workflow_layer_sha256=os.environ.get('JR_COMPAT_LAYER'),
                                   running=[r[1] for r in running], pending=[r[1] for r in queued],
-                                  observed=dict(state), counters=counters(), policies=POLICY))
+                                  observed=dict(state), counters=counters(), policies=POLICY, yue2=yue2_adapter.status()))
 
 
 NODE_CLASS_MAPPINGS = {}

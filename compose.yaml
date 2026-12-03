@@ -14,7 +14,9 @@ services:
     working_dir: /llm/ComfyUI
     environment:
       B60_PCI: "${B60_PCI:?}"
-      JR_RELEASE: v1
+      JR_RELEASE: "1.1.0"
+      JR_YUE2_NATIVE_XPU: "${JR_YUE2_NATIVE_XPU:-1}"
+      JR_YUE2_XPU_DECODE_GRAPH: "${JR_YUE2_XPU_DECODE_GRAPH:-1}"
       JR_RESIDENCY: dynamic
       JR_MOSS_WORKGROUP: "512"
       JR_MOSS_MAX_ROWS: "6211"
@@ -40,7 +42,7 @@ services:
       - ./custom_nodes/comfyui-krea2-conditioning:/llm/ComfyUI/custom_nodes/comfyui-krea2-conditioning:ro
     command: ["python", "/jr/scripts/phase3b/dynamic_launcher.py"]
     healthcheck:
-      test: ["CMD", "python", "-c", "import json,urllib.request as u; d=json.load(u.urlopen('http://127.0.0.1:8188/jr/v1/status',timeout=5))['memory_runtime']; assert d['aimdo_enabled'] and d['core_patcher']=='ModelPatcherDynamic' and d['allocator']=='native_hook' and d['provider']=='active'"]
+      test: ["CMD", "python", "/jr/scripts/check_runtime.py"]
       start_period: 90s
       interval: 20s
       timeout: 8s

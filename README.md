@@ -1,6 +1,6 @@
 # JR-ComfyUI-XPU — Intel Arc Battlemage Optimized ComfyUI Runtime
 
-Run five INT8 ConvRot image models behind one ComfyUI Web UI and native API on an Intel Arc Pro B60 24 GB. V1.0.1 is the operator-approved production configuration of Intel LLM Scaler Omni 0.2.0-b3, ComfyUI 0.45.0 and PyTorch 2.14.0+xpu. The public release packages the model-aware runtime, a configurable Linux deployment example and selected production engineering source. [中文说明](docs/README_CN.md) · [Installation and operations](docs/INSTALL.md) · [Release manifest](release.json)
+Run YuE2 music generation and five INT8 ConvRot image models behind one ComfyUI Web UI and native API on an Intel Arc Pro B60 24 GB. V1.1.0 is the operator-approved production configuration of Intel LLM Scaler Omni 0.2.0-b3, ComfyUI 0.45.0 and PyTorch 2.14.0+xpu. The public release packages the model-aware runtime, a configurable Linux deployment example and selected production engineering source. [中文说明](docs/README_CN.md) · [Installation and operations](docs/INSTALL.md) · [Release manifest](release.json)
 
 ## Hardware and architecture
 
@@ -8,17 +8,20 @@ A single Linux x86-64 worker sees one B60 render device, selected by PCI identit
 
 | Model used in production | Dispatch and memory policy |
 |---|---|
+| YuE2 3 B INT8 ConvRot | JR pins AR weights by phase and replays eligible ABC and Music decode steps on XPU. The official workflow supplies the sampler, CFG, acoustic generator and Audio VAE. |
 | Krea 2 Turbo INT8 ConvRot | Intel base GEMM plus a floating character-LoRA residual using ComfyUI's model-only bypass loader. JR validated actual forwards, strength and Windows/Linux path handling. |
 | Moody-Moss-Mix V3.3, MOSS-Image family | JR builds a 512-thread variant of Intel's fused SiTU gating and quantization kernel. A model and shape guard selects it. Other shapes use Intel's original implementation. |
 | Qwen-Image 2.1 UC derivative | JR enables and counts Intel Omni's shared-QKV path, which reuses the quantized activation across projections. The derivative's independent weight provenance is unconfirmed. |
 | MiniMax H3 Image, pruned INT8 ConvRot | The 32B text encoder runs first. JR explicitly unloads that encoder before diffusion while retaining its conditioning. |
 | Anima Preview 3 Base | Stable attention with the model's required precision. The experimental CFG batch split stays outside the production profile. |
 
-**Native INT8 XMX.** Intel supplies the XMX kernels and ConvRot-compatible activation quantization. Production traces established native signed INT8 GEMM and DPAS execution. Normalization, softmax, VAE, text encoders and the LoRA residual retain their required precision. CUTE eligibility depends on shape, mask and layout. Five separate model asset descriptions are supplied in [configs/models](configs/models).
+**Native INT8 XMX.** Intel supplies the XMX kernels and ConvRot-compatible activation quantization. Production traces established native signed INT8 GEMM and DPAS execution. Normalization, softmax, VAE, text encoders and the LoRA residual retain their required precision. CUTE eligibility depends on shape, mask and layout. Six model asset descriptions are supplied in [configs/models](configs/models).
 
 **DynamicVRAM.** AIMDO preloads its native XPU allocator before the serving interpreter starts. Read `/jr/v1/status` to check `aimdo_enabled=true`, `ModelPatcherDynamic`, `allocator=native_hook` and `provider=active`. During a production H3 generation the manager reported 23,623,623,240 bytes of loaded encoder weights before unloading and an empty encoder list at sampling entry. [Lifecycle hook](custom_nodes/jr_runtime/memory.py)
 
 ## Performance
+
+For the same 30 seconds of generated audio, YuE2 RC1 → RC2 increased Music Decode from **37.15 to 78.85 tokens/s** and ABC Decode from **32.52 to 55.47 tokens/s**. End-to-end time fell from **41.094 to 26.329 seconds**. The operator accepted the audio after listening. Fixed-seed semantic tokens can differ, and long-song Audio VAE decode still requires memory headroom. [Test conditions and RTX 3060 comparison](docs/YUE2_PERFORMANCE.md) · [JR and upstream responsibilities](docs/ARCHITECTURE.md)
 
 MiniMax H3 Image, pruned INT8 ConvRot DiT, 32B INT8 ConvRot encoder, FP16 VAE, 1024 × 1024, batch 1, six sampling steps. These are individual warm requests from the **DynamicVRAM validation run used to qualify V1.0.1**, on one Arc Pro B60. Latency includes the full request. The seed changed so sampling ran again.
 
@@ -49,7 +52,7 @@ The default UI and API listen at `http://127.0.0.1:8191`. The install guide cove
 
 ## Certification and upstream upgrades
 
-The managed production installation discovers official Intel registry releases, checks disk capacity, pins the digest, builds the SiTU extension, restores locked nodes and runs a serialized B60 certification window. It restores the production worker after the test. Promotion requires a reviewed candidate ID, an intact image and configuration, and owner approval. Rollback restores the retained release. Production validation covered five real generations, Krea LoRA residual and strength, dispatch counters, queue and device isolation. The release freeze also passed 34 automated tests and a backup restore rehearsal. [Orchestration source](reference/scripts/production/upstream.py) · [Worker lease](reference/scripts/phase3b/lease.py) · [Operator guide](docs/INSTALL.md)
+The managed production installation discovers official Intel registry releases, checks disk capacity, pins the digest, builds the SiTU extension, restores locked nodes and runs a serialized B60 certification window. It restores the production worker after the test. Promotion requires a reviewed candidate ID, an intact image and configuration, and owner approval. Rollback restores the retained release. The V1.1.0 production freeze passed 46 automated tests, real YuE2, five image models, H3 Video and backup restoration. Paired upgrade qualification checks both YuE2 phases, actual graph replays and decoded audio. [Orchestration source](reference/scripts/production/upstream.py) · [Worker lease](reference/scripts/phase3b/lease.py) · [Operator guide](docs/INSTALL.md)
 
 ## Known limitations, licensing and credits
 

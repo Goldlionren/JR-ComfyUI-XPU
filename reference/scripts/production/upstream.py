@@ -296,6 +296,15 @@ def render(root, record):
             ["", "| JR 功能 | 迁移状态 |", "|---|---|"]
             + [f"| {k} | {v} |" for k, v in record["extensions"].items()]
         )
+    if record.get("yue2"):
+        lines.extend(["", "| YuE2 Worker | ABC tok/s | Music tok/s | ABC / Music 图回放 | 实际音频秒 |",
+                      "|---|---:|---:|---:|---:|"])
+        for role, music in record["yue2"].items():
+            rates = music["tokens_per_second"]
+            phases = music["phases"]
+            lines.append(f"| {role} | {rates['abc']:.2f} | {rates['semantic']:.2f} | "
+                         f"{phases['abc'].get('graph_replays', 0)} / {phases['semantic'].get('graph_replays', 0)} "
+                         f"| {music['audio_seconds']:.2f} |")
     if "comparisons" in record:
         lines.extend(
             [
@@ -410,6 +419,11 @@ def certify(root, drill=False):
                     if d["HostConfig"]["Memory"] != 0 or d["HostConfig"]["MemorySwap"] not in (0, -1):
                         raise ValueError("配对认证要求两组均继承宿主机可用内存及交换空间")
                     records[role] = upstream_cert.run(r["url"], attempt / role, d, p)
+                    if configuration.get("yue2_native_xpu") is True:
+                        from upstream_yue2 import regression
+                        music = regression(r["url"], configuration, d)
+                        write(attempt / role / "yue2.json", music)
+                        records[role]["yue2"] = music
                     write(
                         attempt / (role + "-worker.json"),
                         dict(
@@ -446,10 +460,17 @@ def certify(root, drill=False):
                 peak=row["peak_allocated"],
             )
         review = [k for k, v in comparisons.items() if v["ratio"] > 1.1]
+        if value.get("yue2_native_xpu") is True:
+            from upstream_yue2 import compare
+            if "yue2" in records["baseline"]:
+                review.extend(compare(records["baseline"]["yue2"], records["candidate"]["yue2"]))
+            else:
+                review.append("yue2-initial-enablement-without-paired-upgrade-baseline")
         result = summarize(
             root,
             "OWNER_REVIEW_REQUIRED" if review else "CERTIFICATION_PASSED",
             comparisons=comparisons,
+            yue2={role: record["yue2"] for role, record in records.items() if "yue2" in record},
             review=review,
             attempt=str(attempt),
             production_restored=True,
@@ -484,6 +505,12 @@ def evidence_hash(attempt):
     for role in ("candidate", "baseline"):
         worker = read(attempt / (role + "-worker.json"))
         output = Path(worker["outputs"]).resolve(strict=True)
+        music = attempt / role / "yue2.json"
+        if music.exists():
+            data = read(music)
+            audio = (output / data["file"]).resolve(strict=True)
+            if not audio.is_relative_to(output) or sha(audio) != data["sha256"]:
+                raise ValueError("YuE2 认证音频和回执不符")
         for row in read(attempt / role / "results.json")["rows"].values():
             item = row["output"]
             path = (output / item["subfolder"] / item["filename"]).resolve(strict=True)
@@ -541,6 +568,10 @@ def promote(root):
         copy_user(user_root(old), dest)
         ops.switch(value)
         proof = post_switch()
+        if value.get("yue2_native_xpu"):
+            from upstream_yue2 import regression
+            audio = regression(URL, value, ops.owned()[0])
+            write(root / "production-yue2.json", audio)
         transaction = dict(
             candidate=root.name, tag=tag, previous=old, approved=value, backup=backup, image=proof
         )

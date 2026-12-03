@@ -25,3 +25,9 @@ The SiTU build recipe reads the operator source from the user's installed Intel 
 | WAS text nodes / Comfyroll nodes | WAS copy contains the MIT notice. Redistribution rights for the exact local Comfyroll subset were not established. The site-assembled text-node bundle is excluded. | [WAS](https://github.com/WASasquatch/was-node-suite-comfyui) · [Comfyroll](https://github.com/Suzie1/ComfyUI_Comfyroll_CustomNodes) |
 
 Optional nodes and their transitive Python packages are not vendored. Obtain and review the exact packages independently before redistribution. Model weights, adaptations, VAEs and encoders are separately licensed by their respective owners. Architecture support and record of a local derivative do not convey rights to the weights.
+
+## YuE2 in V1.1.0
+
+The original YuE2-3B model card and the Comfy Org repack both identify the weights as **CC BY-NC 4.0**. Obtain weights under the applicable model terms and check the provenance of any quantized derivative you use. This release distributes integration code and checkpoint identification metadata. [Original model card](https://huggingface.co/m-a-p/YuE2-3B) · [Comfy Org model card](https://huggingface.co/Comfy-Org/YuE2)
+
+ComfyUI provides the generation loop, sampler and FixedKV. PyTorch provides the XPU graph API. The Intel image supplies its native operator packages, the Kitchen/AIMDO runtime integration and oneDNN. oneDNN is Apache-2.0. Each installed package retains its own notices. JR's three YuE2 modules implement the residency policy, capture boundaries, guarded replay and instrumentation. The public source archive contains no upstream model files or new native binary. [oneDNN license](https://github.com/uxlfoundation/oneDNN/blob/main/LICENSE) · [PyTorch license](https://github.com/pytorch/pytorch/blob/main/LICENSE)

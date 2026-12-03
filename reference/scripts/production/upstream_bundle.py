@@ -182,13 +182,17 @@ def build(root, info, active):
         "git",
         "status",
         "--porcelain",
-        "--untracked-files=all",
+        "--untracked-files=no",
         "--",
         "scripts",
         "configs",
         "workflows",
         "custom_nodes",
         "manifests/workflow-compat-lock.json",
+    ) or call(
+        "git", "ls-files", "--others", "--exclude-standard", "--", "configs", "custom_nodes", "workflows",
+        "scripts/production", "scripts/compat", "scripts/phase3b", "scripts/phase4", "scripts/yue2",
+        ":(glob)scripts/*",
     ):
         raise ValueError("迁移实现存在未提交修改，请先固化工程提交")
     revision = call("git", "rev-parse", "HEAD")
@@ -243,6 +247,10 @@ def build(root, info, active):
         gpu_lease="APPLIED",
         historical_experiments="NOT_APPLICABLE",
     )
+    if active.get("yue2_native_xpu") is True:
+        extensions["yue2_native_xpu"] = "BUNDLED_ABI_AND_WORKFLOW_CHECK_REQUIRED"
+        if active.get("yue2_decode_graph") is True:
+            extensions["yue2_decode_graph"] = "TORCH_GRAPH_ABI_AND_EXECUTED_REPLAY_REQUIRED"
     write(root / "extensions.json", extensions)
     candidate = {
         **copy.deepcopy(active),

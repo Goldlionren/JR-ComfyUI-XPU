@@ -1,0 +1,21 @@
+{
+  "checkpoint": "checkpoints/yue2_3b_int8_convrot.safetensors",
+  "checkpoint_sha256": "96fe199377309001ed8cd26a944baeee8cc31a20ba7c36d1d3c0a7e1f4149db6",
+  "family": "YuE2 3B",
+  "lora_test": null,
+  "production": {
+    "approved": true,
+    "release": "1.1.0"
+  },
+  "quality": {
+    "status": "owner_listening_approved"
+  },
+  "regression": "user-workflows/yue2/15s-api.json",
+  "runtime": {
+    "ar": "phase_resident_int8",
+    "backend": "omni-xpu",
+    "device": "Intel Arc Pro B60",
+    "graph": "abc_prefix_14 / transformer_body"
+  },
+  "workflow": "user-workflows/yue2/optimized.json"
+}

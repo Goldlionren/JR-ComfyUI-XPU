@@ -12,7 +12,7 @@ docker compose version
 lspci -Dnn | grep -i '8086:e211'
 ls -l /dev/dri/by-path/*-render
 id
-git clone --branch jr-comfyui-xpu-b60-int8-v1.0.1 https://github.com/Goldlionren/JR-ComfyUI-XPU.git
+git clone --branch jr-comfyui-xpu-b60-int8-v1.1.0 https://github.com/Goldlionren/JR-ComfyUI-XPU.git
 cd JR-ComfyUI-XPU
 cp .env.example .env
 ```
@@ -48,7 +48,7 @@ docker pull --platform linux/amd64 "$image"
 curl -fsS "http://127.0.0.1:${PORT:-8191}/jr/v1/status"
 ```
 
-Build compiles the SiTU variant from Intel source already inside the exact image. This CPU-only step checks the source hash. Start verifies the generated native library hash, mounts one DRM render device and waits for the DynamicVRAM health check. Open the localhost URL in a browser. Use ComfyUI's native workflow import with your own models and LoRAs. Host model and input trees are read-only except for the input subdirectory `JR-ComfyUI-XPU`. All outputs go to the matching project subdirectory. To expose your own API-format graphs in the five model catalog routes, put one in `user-workflows/<family>/optimized.json`.
+Build compiles the SiTU variant from Intel source already inside the exact image. This CPU-only step checks the source hash. Start verifies the generated native library hash, mounts one DRM render device and waits for the DynamicVRAM health check. Open the localhost URL in a browser. Use ComfyUI's native workflow import with your own models and LoRAs. Host model and input trees are read-only except for the input subdirectory `JR-ComfyUI-XPU`. All outputs go to the matching project subdirectory. To expose your own API-format graphs in the model catalog routes, put one in `user-workflows/<family>/optimized.json`.
 
 ```bash
 ./scripts/public-compose logs
@@ -56,6 +56,31 @@ curl -fsS "http://127.0.0.1:${PORT:-8191}/queue"
 # When queue_running and queue_pending are empty:
 ./scripts/public-compose stop
 ```
+
+## YuE2 music
+
+Use the official Text-to-Music workflow. Place a licensed copy of the qualified INT8 ConvRot checkpoint under `MODELS_DIR/checkpoints/yue2_3b_int8_convrot.safetensors` and select it in the original loader. The manifest lists its size and SHA-256. The model card links the official graph. Import the graph in the UI and supply your own text. To also serve your API-format export through `/jr/v1/workflows/yue2`, save it locally as `user-workflows/yue2/optimized.json`. [Official model and workflow](https://huggingface.co/Comfy-Org/YuE2#workflows) · [Qualification manifest](../custom_nodes/jr_runtime/yue2-manifest.json)
+
+| Mode in local .env | JR_YUE2_NATIVE_XPU | JR_YUE2_XPU_DECODE_GRAPH |
+|---|---:|---:|
+| V1.1.0 default | 1 | 1 |
+| RC1-style residency | 1 | 0 |
+| Upstream YuE2 | 0 | 0 |
+
+Drain the queue, then run `./scripts/public-compose stop` and `./scripts/public-compose start` after editing .env. After generation, inspect the `JR_YUE2_PHASE` logs or `yue2.phases.abc` and `yue2.phases.semantic` in `/jr/v1/status`. Eligible RC2 phases report `route=resident`, one capture and positive replay counts. Readiness alone checks the configured policy.
+
+For upgrade qualification use one dedicated, freshly started B60 worker per run. Install Python 3.11+ with Requests and the FFmpeg/ffprobe commands on the verification host. Export the official 15-second API graph to the local path below. The verifier expects the official node IDs for checkpoint (33:15), ABC text (33:14) and FLAC output (10). Keep identical graph, seed, checkpoint and other inputs for both receipts. Store receipts under the ignored runtime directory. Run the following separately in the baseline and candidate checkout, with the mode matching the worker. For a V1.1.0-to-new-image upgrade, both modes are rc2.
+
+```bash
+source .env
+mkdir -p runtime
+python3 reference/scripts/production/upstream_yue2.py run \
+  --url "http://127.0.0.1:${PORT:-8191}" --mode rc2 \
+  --models "$MODELS_DIR" --output "$OUTPUT_DIR/JR-ComfyUI-XPU" \
+  --workflow user-workflows/yue2/15s-api.json > runtime/music.json
+```
+
+Use `python3 reference/scripts/production/upstream_yue2.py compare BASELINE.json CANDIDATE.json` on the two receipts. The verifier checks checkpoint, executed graph, native AR paths, graph replay and decoded nonempty stereo 48 kHz FLAC. A baseline/candidate throughput ratio above 1.10 in either phase flags review. Keep the prior checkout, configuration and image for rollback.
 
 ## Adding a custom node
 
@@ -87,7 +112,7 @@ The managed installation runs these commands from its full production checkout:
 ./scripts/comfyui.sh upstream rollback
 ```
 
-The public checkout ships implementation references. Fully automatic site certification additionally needs the provisioned management service, production locks and operator-owned fixture set. For the portable deployment, stage a separately tagged public release in a second checkout. Pull the exact digest in its release.json and build from that release. Give it a separate writable output tree, user settings and node checkout. Stop the first worker after the queue drains before starting the second. Validate the five models, LoRA residual and operator counters. Keep the previous image, checkout and state. To roll back, stop the idle candidate, return to the retained old checkout and run `./scripts/public-compose start`. The port comes from that checkout's .env. On cold boot, verify the data mount, Docker and render device, then run the same start and status commands.
+The public checkout ships implementation references. Fully automatic site certification additionally needs the provisioned management service, production locks and operator-owned fixture set. For the portable deployment, stage a separately tagged public release in a second checkout. Pull the exact digest in its release.json and build from that release. Give it a separate writable output tree, user settings and node checkout. Stop the first worker after the queue drains before starting the second. Validate the image models, LoRA residual and YuE2 replay, audio and operator counters. Keep the previous image, checkout and state. To roll back, stop the idle candidate, return to the retained old checkout and run `./scripts/public-compose start`. The port comes from that checkout's .env. On cold boot, verify the data mount, Docker and render device, then run the same start and status commands.
 
 ## Troubleshooting
 

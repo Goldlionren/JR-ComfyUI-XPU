@@ -21,6 +21,12 @@ done
 compose=(docker compose -p jr-comfyui-b60-public -f compose.yaml)
 if [[ -f compose.override.yaml ]]; then compose+=(-f compose.override.yaml); fi
 image=$(python3 -c 'import json;print(json.load(open("release.json"))["image"])')
+if [[ ${1:-} == start || ${1:-} == config ]]; then
+    case ${JR_YUE2_NATIVE_XPU:-1}:${JR_YUE2_XPU_DECODE_GRAPH:-1} in
+        1:1|1:0|0:0) ;;
+        *) echo 'YuE2 flags must be 0 or 1. Graph replay requires the adapter.' >&2; exit 2 ;;
+    esac
+fi
 case "${1:-}" in
     config) exec "${compose[@]}" config ;;
     build)

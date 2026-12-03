@@ -10,7 +10,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
 STATE = ROOT / 'runtime/production'
-STATE.mkdir(exist_ok=True)
+STATE.mkdir(parents=True, exist_ok=True)
 LOCK = json.loads((ROOT/'manifests/runtime-lock.json').read_text())
 BASE = dict(image=LOCK['manifest'], upstream=LOCK['manifest'], comfy=LOCK['comfyui_commit'], nodes={}, wheels=None)
 URL = 'http://127.0.0.1:8191'
@@ -54,6 +54,19 @@ def node_dir(item):
 
 
 def mounts(value, binds, env):
+    if value.get('yue2_decode_graph') is True and value.get('yue2_native_xpu') is not True:
+        raise ValueError('YuE2 decode graph requires the pinned YuE2 adapter')
+    if value.get('yue2_native_xpu') is True:
+        env['JR_YUE2_NATIVE_XPU'] = '1'
+        if value.get('yue2_decode_graph') is True:
+            env['JR_YUE2_XPU_DECODE_GRAPH'] = '1'
+    for name in value.get('builtin_enabled', []):
+        if name not in LOCK['custom_nodes']:
+            raise ValueError('Unknown builtin node: ' + name)
+        if name in value['nodes']:
+            raise ValueError('Duplicate builtin node: ' + name)
+        if name not in env['JR_COMPAT_NODES'].split(','):
+            env['JR_COMPAT_NODES'] += ',' + name
     for name,item in value['nodes'].items():
         if not item['enabled']:
             continue

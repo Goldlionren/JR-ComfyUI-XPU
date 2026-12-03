@@ -1,0 +1,41 @@
+{
+  "comfy_commit": "989d93d0d968e704c589ce0146bb18c77f6b50cc",
+  "decode_graph": {
+    "capture": "ABC first 14 pinned blocks; semantic deterministic transformer body; official sampler and LM head eager",
+    "environment_flag": "JR_YUE2_XPU_DECODE_GRAPH",
+    "implementation": "installed torch.xpu.XPUGraph and pinned native operators",
+    "required_on_qualification": [
+      "graph_captures",
+      "graph_replays"
+    ],
+    "rollback": "remove decode flag to use RC1 residency"
+  },
+  "environment_flag": "JR_YUE2_NATIVE_XPU",
+  "native_implementation": "installed Omni, Kitchen and AIMDO",
+  "new_native_binary": null,
+  "packages": {
+    "comfy-aimdo": "0.6.0",
+    "comfy-aimdo-xpu-runtime": "0.6.0",
+    "comfy-kitchen": "0.2.41",
+    "comfy-kitchen-xpu-runtime": "0.2.41",
+    "omni_xpu_kernel": "0.2.0b3+torch214.bmg"
+  },
+  "qualification": {
+    "operator_workflow": "user-workflows/yue2/optimized.json",
+    "short_api_export": "user-workflows/yue2/15s-api.json",
+    "verifier": "reference/scripts/production/upstream_yue2.py"
+  },
+  "qualification_checkpoint": {
+    "bytes": 3960938800,
+    "filename": "yue2_3b_int8_convrot.safetensors",
+    "sha256": "96fe199377309001ed8cd26a944baeee8cc31a20ba7c36d1d3c0a7e1f4149db6"
+  },
+  "source_sha256": {
+    "comfy.model_prefetch": "6bd51db5939e3c7bbc165132e25ef632a438754884f2b82a02f78dad5cf376d0",
+    "comfy.ops": "269cf9fda332fe5d513d0c72425e1d652bb362fd280abc23c319be1b058b596c",
+    "comfy.text_encoders.llama": "6ac9fd4b9878261c0a225c9d0a2607df3d282a07fe994220f40c97fa50fe51ab",
+    "comfy.text_encoders.yue2": "c4b14f6279d8393e385894ec367640b6592fd12a468e440bf87189da4565f13f"
+  },
+  "status": "PRODUCTION_APPROVED",
+  "torch": "2.14.0+xpu"
+}

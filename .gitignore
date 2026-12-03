@@ -20,3 +20,8 @@ __pycache__/
 *.so
 *.db
 *.tar
+*.flac
+*.wav
+*.mp3
+*.mp4
+*.safetensors.index.json

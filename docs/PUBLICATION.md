@@ -1,4 +1,12 @@
-# V1.0.1 publication record
+# Public release audit
+
+## V1.1.0 publication review
+
+The public V1.1.0 commit descends directly from the audited V1.0.1 public release. Its three YuE2 computation modules are byte-identical to production commit `495e04f569e31c456ca97e84aa700a0caa53000a`. Public integration uses configurable device and asset paths, an operator-supplied workflow and local certification inputs. The GitHub release uses the source archives of the public tag.
+
+The allowlist covers runtime and reference code, CPU tests, packaging, documentation and aggregate measurements. The review checks refs and Git ancestry, tracked and nonignored files, credential patterns, known private workflow text, binary payloads, prohibited assets and third-party notices. The public verifier's audio and dispatch checks were exercised locally with synthetic history, recorded phase counters and a previously generated FLAC. [Third-party notices](../THIRD_PARTY_NOTICES.md) · [Benchmark conditions](YUE2_PERFORMANCE.md)
+
+## V1.0.1 publication record
 
 Production commit `8cbcbcc6058cc77e78be72c72d275d5f69f491bb` and the independent public root commit share the release name `jr-comfyui-xpu-b60-int8-v1.0.1`. Resolve the public identifier with `git rev-parse 'jr-comfyui-xpu-b60-int8-v1.0.1^{commit}'`. The production repository remains local.
 
